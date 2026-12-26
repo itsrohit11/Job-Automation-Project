@@ -1,0 +1,295 @@
+{
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "jobsearch.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "jobsearch.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "skeleton.skeleton-pinged",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "skeleton.skeleton-pinged"
+      }
+    },
+    {
+      "name": "skeleton.skeleton-pinged.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "job-discovery.job-discovery-requested",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "job-discovery.job-discovery-requested"
+      }
+    },
+    {
+      "name": "job-discovery.job-discovery-requested.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "scheduler.job-discovery-run-finished",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "scheduler.job-discovery-run-finished"
+      }
+    },
+    {
+      "name": "scheduler.job-discovery-run-finished.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "ai-analysis.job-discovered",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "ai-analysis.job-discovered"
+      }
+    },
+    {
+      "name": "ai-analysis.job-discovered.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "company-intelligence.job-discovered",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "company-intelligence.job-discovered"
+      }
+    },
+    {
+      "name": "company-intelligence.job-discovered.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "resume.job-analysis-completed",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "resume.job-analysis-completed"
+      }
+    },
+    {
+      "name": "resume.job-analysis-completed.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "approval.job-analysis-completed",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "approval.job-analysis-completed"
+      }
+    },
+    {
+      "name": "approval.job-analysis-completed.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "notification.job-analysis-completed",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "jobsearch.dlx",
+        "x-dead-letter-routing-key": "notification.job-analysis-completed"
+      }
+    },
+    {
+      "name": "notification.job-analysis-completed.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "skeleton.skeleton-pinged",
+      "destination_type": "queue",
+      "routing_key": "skeleton.pinged",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "skeleton.skeleton-pinged.dlq",
+      "destination_type": "queue",
+      "routing_key": "skeleton.skeleton-pinged",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "job-discovery.job-discovery-requested",
+      "destination_type": "queue",
+      "routing_key": "job.discovery.requested",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "job-discovery.job-discovery-requested.dlq",
+      "destination_type": "queue",
+      "routing_key": "job-discovery.job-discovery-requested",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "scheduler.job-discovery-run-finished",
+      "destination_type": "queue",
+      "routing_key": "job.discovery.finished",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "scheduler.job-discovery-run-finished.dlq",
+      "destination_type": "queue",
+      "routing_key": "scheduler.job-discovery-run-finished",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "ai-analysis.job-discovered",
+      "destination_type": "queue",
+      "routing_key": "job.discovered",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "ai-analysis.job-discovered.dlq",
+      "destination_type": "queue",
+      "routing_key": "ai-analysis.job-discovered",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "company-intelligence.job-discovered",
+      "destination_type": "queue",
+      "routing_key": "job.discovered",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "company-intelligence.job-discovered.dlq",
+      "destination_type": "queue",
+      "routing_key": "company-intelligence.job-discovered",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "resume.job-analysis-completed",
+      "destination_type": "queue",
+      "routing_key": "job.analysis.completed",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "resume.job-analysis-completed.dlq",
+      "destination_type": "queue",
+      "routing_key": "resume.job-analysis-completed",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "approval.job-analysis-completed",
+      "destination_type": "queue",
+      "routing_key": "job.analysis.completed",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "approval.job-analysis-completed.dlq",
+      "destination_type": "queue",
+      "routing_key": "approval.job-analysis-completed",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.events",
+      "vhost": "/",
+      "destination": "notification.job-analysis-completed",
+      "destination_type": "queue",
+      "routing_key": "job.analysis.completed",
+      "arguments": {}
+    },
+    {
+      "source": "jobsearch.dlx",
+      "vhost": "/",
+      "destination": "notification.job-analysis-completed.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.job-analysis-completed",
+      "arguments": {}
+    }
+  ]
+}

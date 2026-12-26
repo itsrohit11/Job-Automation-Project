@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: skeleton-service
+  datasource:
+    # Local development uses plain TCP to the MySQL container: SSL off, public-key retrieval on.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:skeleton_db}?connectionTimeZone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USER:skeleton_user}
+    password: ${DB_PASSWORD}            # required: never hard-coded, comes from .env / environment
+    hikari:
+      connection-timeout: 5000          # fail fast (default is 30 s) when the database is unreachable
+      maximum-pool-size: 3              # single-user app on a small laptop: 10 connections per service is wasteful
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate               # schema is owned by Flyway, Hibernate only checks it
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER}
+    password: ${RABBIT_PASSWORD}
+    publisher-returns: true            # unroutable messages are reported back (see PingEventPublisher)
+    template:
+      mandatory: true
+      observation-enabled: true         # trace context travels in message headers
+    listener:
+      simple:
+        observation-enabled: true       # consumer logs carry the producer's trace id
+        default-requeue-rejected: false   # failed messages go to the dead-letter queue, never loop forever
+        retry:
+          enabled: true
+          stateless: true
+          max-retries: 2                   # 1 first attempt + 2 retries = 3 attempts, then dead-letter
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+
+server:
+  port: 8099
+  tomcat:
+    threads:
+      max: 12                         # default 200; plenty for one user, saves memory
+  address: ${BIND_ADDRESS:127.0.0.1}   # loopback only until authentication exists (Phase 2); set 0.0.0.0 inside containers
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}             # required: >= 32 chars, no placeholder; same value as the gateway
+      issuer: job-automation
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    healthcheck:
+      enabled: true                     # a DB or broker outage shows as DOWN in the registry
+    # Local development: pick up changes in seconds instead of ~30-60 s.
+    registry-fetch-interval-seconds: 5
+    instance-info-replication-interval-seconds: 5
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    ip-address: ${BIND_ADDRESS:127.0.0.1}   # register the address the service actually listens on
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: false                  # no collector in Phase 1; trace ids still appear in the logs
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false          # no OTLP collector in Phase 1

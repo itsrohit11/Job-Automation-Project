@@ -1,0 +1,126 @@
+<div class="top">
+  <h1><app-page-icon feature="job-discovery" />Job Discovery</h1>
+  <button mat-flat-button type="button" (click)="startRun()" [disabled]="activeRun() !== null">
+    <app-icon [name]="activeRun() ? 'sync' : 'play_arrow'" />{{ activeRun() ? 'Discovery is running…' : 'Run discovery now' }}
+  </button>
+</div>
+<p class="muted intro">
+  Jobs found on the public job boards of the companies on your watchlist that fit your Job Preferences. Runs happen on their own at the times set on the
+  Scheduler screen.
+  @if (lastRun(); as r) {
+    Last run: <strong>{{ r.startedAt | date: 'medium' }}</strong>
+    ({{ r.status === 'SUCCEEDED' ? r.jobsNew + ' new' : r.status.toLowerCase() }}).
+  }
+</p>
+
+@if (activeRun()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Discovery is running" />
+}
+
+@if (companies().length === 0 && !loading()) {
+  <div class="card callout" role="status">
+    <strong>Your watchlist is empty.</strong> Discovery reads the job boards of the companies you add on the
+    <a routerLink="/watchlist">Company Watchlist</a> screen. It also needs at least one enabled role in <a routerLink="/preferences">Job Preferences</a>.
+  </div>
+}
+
+<form class="card filters" [formGroup]="filters" aria-label="Filter jobs">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
+    <mat-label>Search title, company or place</mat-label>
+    <input matInput formControlName="q" type="search" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Show</mat-label>
+    <mat-select formControlName="status">
+      <mat-option value="ACTIVE">Open jobs</mat-option>
+      <mat-option value="CLOSED">No longer listed</mat-option>
+      <mat-option value="ALL">All</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Company</mat-label>
+    <mat-select formControlName="companyId">
+      <mat-option value="">Any company</mat-option>
+      @for (c of companies(); track c.id) {
+        <mat-option [value]="c.id">{{ c.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Work mode</mat-label>
+    <mat-select formControlName="workMode">
+      @for (m of workModes; track m.value) {
+        <mat-option [value]="m.value">{{ m.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Sort</mat-label>
+    <mat-select formControlName="sort">
+      @for (s of sortOptions; track s.value) {
+        <mat-option [value]="s.value">{{ s.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-checkbox formControlName="newOnly">Found in the last 24 hours</mat-checkbox>
+</form>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (loadFailed()) {
+  <p class="error-box" role="alert">Could not load the jobs. Check that the services are running, then change a filter to try again.</p>
+}
+
+@if (data(); as d) {
+  <section class="card">
+    <p class="muted count" aria-live="polite">{{ d.totalItems }} job{{ d.totalItems === 1 ? '' : 's' }}</p>
+    @if (d.items.length === 0 && !loading()) {
+      <p class="muted">
+        @if (companies().length > 0) {
+          No jobs match. Change the filters, or run discovery now.
+        } @else {
+          Nothing here yet.
+        }
+      </p>
+    } @else {
+      <div class="scroll">
+        <table mat-table [dataSource]="d.items" aria-label="Discovered jobs">
+          <ng-container matColumnDef="title">
+            <th mat-header-cell *matHeaderCellDef>Job</th>
+            <td mat-cell *matCellDef="let j">
+              <a [routerLink]="['/job-details', j.id]" class="job-link">{{ j.title }}</a>
+              @if (isNew(j)) { <span class="tag good">New</span> }
+              @if (j.status === 'CLOSED') { <span class="tag">No longer listed</span> }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="company">
+            <th mat-header-cell *matHeaderCellDef>Company</th>
+            <td mat-cell *matCellDef="let j"><span class="company"><app-company-badge [name]="j.companyName" [size]="26" />{{ j.companyName }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="location">
+            <th mat-header-cell *matHeaderCellDef>Location</th>
+            <td mat-cell *matCellDef="let j">{{ j.location }}@if (modeLabel(j)) { <span class="muted"> · {{ modeLabel(j) }}</span> }</td>
+          </ng-container>
+          <ng-container matColumnDef="posted">
+            <th mat-header-cell *matHeaderCellDef>Posted</th>
+            <td mat-cell *matCellDef="let j"><span class="nowrap">{{ j.postedAt | date: 'mediumDate' }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="found">
+            <th mat-header-cell *matHeaderCellDef>Found</th>
+            <td mat-cell *matCellDef="let j"><span class="nowrap" [title]="j.firstSeenAt | date: 'medium'">{{ ago(j.firstSeenAt) }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="match">
+            <th mat-header-cell *matHeaderCellDef>Matches</th>
+            <td mat-cell *matCellDef="let j">
+              {{ j.matchedRole }}@if (j.matchedSkills.length) { <span class="muted">{{ j.matchedRole ? ' · ' : '' }}{{ j.matchedSkills.join(', ') }}</span> }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+      <mat-paginator [length]="d.totalItems" [pageSize]="pageSize()" [pageIndex]="page()" [pageSizeOptions]="[10, 20, 50, 100]" (page)="changePage($event)" aria-label="Job pages" />
+    }
+  </section>
+}

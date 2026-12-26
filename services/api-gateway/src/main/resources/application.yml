@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: api-gateway
+  reactor:
+    context-propagation: auto           # keeps trace id available in reactive log statements
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            # Both the gateway and the downstream service set this header; keep a single copy.
+            - DedupeResponseHeader=X-Correlation-Id, RETAIN_FIRST
+          discovery:
+            locator:
+              enabled: false          # routes are explicit, not auto-exposed from the registry
+          routes:
+            # One route per backend service. lb://<name> = load-balanced lookup in Eureka.
+            - id: user-profile-service
+              uri: lb://user-profile-service
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/profile/**,/api/v1/master-resume/**,/api/v1/preferences/**
+            - id: job-discovery-service
+              uri: lb://job-discovery-service
+              predicates:
+                - Path=/api/v1/jobs/**,/api/v1/discovery/**,/api/v1/watchlist/**,/api/v1/sources/**
+            - id: ai-analysis-service
+              uri: lb://ai-analysis-service
+              predicates:
+                - Path=/api/v1/analyses/**,/api/v1/ai/**
+            - id: scheduler-service
+              uri: lb://scheduler-service
+              predicates:
+                - Path=/api/v1/schedules/**
+            - id: skeleton-service
+              uri: lb://skeleton-service
+              predicates:
+                - Path=/api/v1/skeleton/**
+            # /api/v1/internal/** is deliberately NOT routed: service-to-service calls never pass the gateway.
+            # Added in later phases (each when its service exists): company-intelligence, resume, approval, ...
+
+server:
+  port: 8080
+  address: ${BIND_ADDRESS:127.0.0.1}   # loopback only until authentication exists (Phase 2); set 0.0.0.0 inside containers
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    # Local development: pick up new/changed instances in seconds instead of ~30-60 s.
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    ip-address: ${BIND_ADDRESS:127.0.0.1}   # register the address the service actually listens on
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}             # required: >= 32 chars, no placeholder; same value as the services
+      issuer: job-automation
+    public-paths:
+      - /api/v1/auth/login
+      - /api/v1/auth/refresh
+      - /api/v1/auth/logout
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false          # no OTLP collector in Phase 1

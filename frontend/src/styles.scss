@@ -1,0 +1,360 @@
+@use '@angular/material' as mat;
+
+// Inter is stored in public/fonts (SIL Open Font License), so the app needs no internet for its typography.
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Design tokens. One corporate blue for the brand and primary actions; cool greys for everything structural;
+// green, amber and red only for meaning (good / careful / bad). Every colour in the app comes from here.
+// ---------------------------------------------------------------------------------------------------------------
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  // Brand: fill, link, soft background, text on the soft background
+  --brand: #2457d6;
+  --brand-strong: #1d47b3;
+  --brand-soft: #ecf1fc;
+  --brand-ink: #1d47b3;
+  --on-brand: #ffffff;
+  --on-danger: #ffffff;
+
+  // Neutrals
+  --page-bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f9fafb;
+  --track: #eceef2;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --hover-outline: #9ca3af;
+  --scrollbar: #cbd0d8;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --text-faint: #6b7280;
+
+  // Meaning (text / background / border)
+  --good: #047857;      --good-bg: #ecfdf5;    --good-border: #c5ead9;
+  --warn: #92400e;      --warn-bg: #fef6e4;    --warn-border: #f3dfb5;
+  --danger: #b42318;    --danger-bg: #fef1f0;  --danger-border: #f8cfcb;
+  --info: #1d4ed8;      --info-bg: #eaf1fe;    --info-border: #c7d9fb;
+  --good-fill: #059669; --warn-fill: #d97706;  --danger-fill: #dc2626; // rings and bars
+  --neutral: #4b5563;   --neutral-bg: #f3f4f6; --neutral-border: #e5e7eb;
+
+  // Section accents (icon tiles in menus and page titles)
+  --g-overview: #2457d6; --g-overview-bg: #ecf1fc;
+  --g-jobs: #2457d6;     --g-jobs-bg: #ecf1fc;
+  --g-apply: #475569;    --g-apply-bg: #f1f5f9;
+  --g-you: #0f766e;      --g-you-bg: #e6f5f3;
+  --g-settings: #c2410c; --g-settings-bg: #fdf0e7;
+
+  // Shape and depth
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 14px rgba(16, 24, 40, .06);
+  --shadow-lg: 0 14px 36px rgba(16, 24, 40, .14);
+
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+
+// Dark colours: the same roles, tuned for a dark background (text and accents are lighter, tints are deep).
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --brand: #3565e0;
+  --brand-strong: #8fb0ff;
+  --brand-soft: #182441;
+  --brand-ink: #a9c2ff;
+  --on-brand: #ffffff;
+  --on-danger: #2a0b0b;
+
+  --page-bg: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #171b24;
+  --track: #222836;
+  --border: #242a36;
+  --border-strong: #343b4a;
+  --hover-outline: #565f73;
+  --scrollbar: #394152;
+  --text: #e8eaf0;
+  --text-muted: #a6adbb;
+  --text-faint: #8c94a5;
+
+  --good: #4ade80;      --good-bg: #10291c;    --good-border: #1c4630;
+  --warn: #fbbf24;      --warn-bg: #2c2310;    --warn-border: #4d3d18;
+  --danger: #f87171;    --danger-bg: #2e1517;  --danger-border: #552529;
+  --info: #7aa7ff;      --info-bg: #16233d;    --info-border: #253c69;
+  --good-fill: #4ade80; --warn-fill: #fbbf24;  --danger-fill: #f87171;
+  --neutral: #a6adbb;   --neutral-bg: #1d222d; --neutral-border: #303746;
+
+  --g-overview: #7aa7ff; --g-overview-bg: #16233d;
+  --g-jobs: #7aa7ff;     --g-jobs-bg: #16233d;
+  --g-apply: #a6adbb;    --g-apply-bg: #1d222d;
+  --g-you: #4fd1c5;      --g-you-bg: #10292a;
+  --g-settings: #fb923c; --g-settings-bg: #2f1d10;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, .6);
+}
+
+html {
+  @include mat.theme(
+    (
+      color: (primary: mat.$azure-palette, tertiary: mat.$cyan-palette, theme-type: color-scheme),
+      typography: (plain-family: var(--font), brand-family: var(--font)),
+      density: -1,
+    )
+  );
+  // Pin the Material system colours to the palette above, so buttons, inputs and selects match exactly.
+  @include mat.theme-overrides(
+    (
+      primary: var(--brand),
+      on-primary: var(--on-brand),
+      primary-container: var(--brand-soft),
+      on-primary-container: var(--brand-ink),
+      secondary-container: var(--brand-soft),
+      on-secondary-container: var(--brand-ink),
+      surface: var(--surface),
+      surface-container: var(--surface),
+      surface-container-low: var(--surface-2),
+      surface-container-high: var(--surface),
+      surface-container-highest: var(--neutral-bg),
+      on-surface: var(--text),
+      on-surface-variant: var(--text-muted),
+      outline: var(--border-strong),
+      outline-variant: var(--border),
+      error: var(--danger),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-outline-color: var(--border-strong),
+      outlined-hover-outline-color: var(--hover-outline),
+      outlined-focus-outline-color: var(--brand-strong),
+      outlined-focus-label-text-color: var(--brand-strong),
+      outlined-container-shape: 10px,
+      outlined-label-text-size: 14px,
+      outlined-label-text-tracking: 0,
+      container-text-size: 14px,
+      container-text-tracking: 0,
+      subscript-text-tracking: 0,
+    )
+  );
+  @include mat.select-overrides((trigger-text-size: 14px, trigger-text-tracking: 0));
+  @include mat.button-overrides((filled-container-shape: 10px, outlined-container-shape: 10px, protected-container-shape: 10px, text-container-shape: 10px, outlined-outline-color: var(--border-strong), outlined-label-text-color: var(--text), text-label-text-color: var(--brand-strong)));
+  @include mat.table-overrides(
+    (
+      background-color: transparent,
+      header-headline-color: var(--text-muted),
+      header-headline-size: 12px,
+      header-headline-weight: 600,
+      row-item-outline-color: var(--border),
+      header-container-height: 44px,
+      row-item-container-height: 52px,
+    )
+  );
+  @include mat.paginator-overrides((container-background-color: transparent));
+  @include mat.progress-bar-overrides((active-indicator-color: var(--brand), track-color: var(--track), active-indicator-height: 4px, track-height: 4px, track-shape: 999px));
+  @include mat.dialog-overrides((container-shape: 16px));
+  @include mat.tabs-overrides((active-label-text-color: var(--text), active-hover-label-text-color: var(--text), active-focus-label-text-color: var(--text), inactive-label-text-color: var(--text-muted), divider-color: var(--border)));
+  @include mat.expansion-overrides((container-background-color: var(--surface-2), container-elevation-shadow: none, header-text-color: var(--text)));
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--page-bg);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: var(--brand-strong); text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
+a:hover { color: var(--brand-ink); text-decoration-color: currentColor; }
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+h1 { font-size: 26px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -.005em; line-height: 1.4; margin: 0 0 10px; }
+h3 { font-size: 14px; font-weight: 600; }
+
+code { font-family: 'Cascadia Code', Consolas, ui-monospace, monospace; font-size: .86em; background: var(--neutral-bg); border: 1px solid var(--border); border-radius: 6px; padding: .05em .35em; }
+
+// Cards -------------------------------------------------------------------------------------------------------
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+// A short intro paragraph under a page title.
+.intro { color: var(--text-muted); margin: 0 0 1.25rem; max-width: 820px; }
+
+.muted { color: var(--text-muted); }
+
+// Highlighted box ("your watchlist is empty", tips).
+.callout {
+  background: var(--info-bg); border-color: var(--info-border);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+  align-items: start;
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 720px) { grid-template-columns: 1fr; }
+}
+
+.actions { display: flex; gap: .5rem; justify-content: flex-end; align-items: center; margin-top: .5rem; }
+
+.error-box {
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-radius: var(--radius-sm);
+  padding: .6rem .85rem;
+  margin: 0 0 1rem;
+  ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+}
+
+// Buttons with an icon in front of the label.
+.mat-mdc-button-base app-icon { margin-right: 6px; margin-left: -4px; width: 18px; height: 18px; }
+.mat-mdc-slide-toggle label { padding-left: 10px; }
+
+// Wide tables scroll inside their card; positioned, so nothing in them can widen the page.
+.scroll { position: relative; }
+
+// Material tables: quiet header, gentle row hover.
+.mat-mdc-table {
+  .mat-mdc-header-cell { text-transform: uppercase; letter-spacing: .04em; background: var(--surface-2); }
+  .mat-mdc-row:hover .mat-mdc-cell { background: var(--surface-2); }
+}
+
+// Plain HTML buttons (class="plain") get a look that matches the Material buttons.
+button.plain {
+  font: inherit; font-size: .88rem; font-weight: 550;
+  display: inline-flex; align-items: center; gap: .35rem;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: 10px;
+  padding: .35rem .8rem; cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+  &:hover { background: var(--surface-2); border-color: var(--hover-outline); }
+  &:disabled { opacity: .55; cursor: default; }
+}
+
+::selection { background: color-mix(in srgb, var(--brand) 22%, transparent); }
+
+// Thin, quiet scrollbars.
+* { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+
+// Page titles that carry their screen's icon tile.
+h1:has(> app-page-icon) { display: flex; align-items: center; gap: 12px; }
+
+// The intro under a page title (the title may sit in a row with the main action).
+.top + p.intro, h1:has(> app-page-icon) + p.intro { margin-top: 10px; }
+
+// Plain HTML tables (System Logs, Scheduler history) look like the Material ones.
+table:not(.mat-mdc-table) {
+  border-collapse: collapse;
+  th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  td { border-bottom: 1px solid var(--border); }
+  tbody tr:hover > td { background: var(--surface-2); }
+}
+
+// ---- Navigation menus (rendered in an overlay, outside the shell) ----------------------------------------------
+.mat-mdc-menu-panel.nav-menu {
+  width: 340px; max-width: 92vw; border-radius: 14px !important; padding: 6px;
+  border: 1px solid var(--border); box-shadow: var(--shadow-lg) !important;
+  .mat-mdc-menu-content { padding: 0; }
+}
+.mat-mdc-menu-item.nav-item {
+  min-height: 0; height: auto; padding: .55rem .6rem; border-radius: 11px; align-items: flex-start;
+  .mat-mdc-menu-item-text { display: flex; gap: .75rem; align-items: flex-start; width: 100%; }
+  .tile {
+    flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+    color: var(--tile); background: var(--tile-bg);
+  }
+  .text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .desc {
+    font-size: 12.5px; color: var(--text-muted); margin-top: 2px; white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  &:hover, &.cdk-keyboard-focused, &.cdk-program-focused { background: var(--surface-2); }
+}
+
+// Section accent colours, used by the navigation, the menus and the page-title icons.
+[data-group='overview'] { --tile: var(--g-overview); --tile-bg: var(--g-overview-bg); }
+[data-group='jobs'] { --tile: var(--g-jobs); --tile-bg: var(--g-jobs-bg); }
+[data-group='apply'] { --tile: var(--g-apply); --tile-bg: var(--g-apply-bg); }
+[data-group='you'] { --tile: var(--g-you); --tile-bg: var(--g-you-bg); }
+[data-group='settings'] { --tile: var(--g-settings); --tile-bg: var(--g-settings-bg); }
+
+// Theme picker menu.
+.mat-mdc-menu-panel.theme-menu {
+  border-radius: 14px !important; border: 1px solid var(--border); box-shadow: var(--shadow-lg) !important; min-width: 210px;
+  .mat-mdc-menu-item .mat-mdc-menu-item-text { display: flex; align-items: center; gap: .65rem; width: 100%; font-size: .9rem; }
+  .mat-mdc-menu-item app-icon { color: var(--text-muted); }
+  .opt { flex: 1; }
+  .selected { font-weight: 600; app-icon { color: var(--brand-ink); } }
+}
+
+// Smooth switch between light and dark (not on first paint, not for people who prefer less motion).
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-anim, html.theme-anim * { transition: background-color .2s ease, border-color .2s ease, color .2s ease !important; }
+}
+
+// Small square icon-only buttons (theme picker, sign out).
+button.icon-btn {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; cursor: pointer;
+  color: var(--text-muted); background: transparent; border: 1px solid var(--border);
+  &:hover { color: var(--text); background: var(--surface-2); }
+}
+
+// ---- Small building blocks shared by the screens ---------------------------------------------------------------
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// Rounded label with a meaning: <span class="tag good">Strong match</span>
+.tag {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--neutral-bg); color: var(--neutral);
+  &.good { background: var(--good-bg); color: var(--good); }
+  &.warn { background: var(--warn-bg); color: var(--warn); }
+  &.bad { background: var(--danger-bg); color: var(--danger); }
+  &.active { background: var(--info-bg); color: var(--info); }
+}
+
+// Grey shapes shown while something loads.
+.skeleton { display: block; border-radius: 8px; background: var(--track); animation: skeleton 1.4s ease-in-out infinite; }
+@keyframes skeleton { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+// "Nothing here yet" with a next step.
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 40px 20px; color: var(--text-muted);
+  > app-icon { color: var(--text-faint); margin-bottom: 6px; }
+  strong { color: var(--text); font-size: 15px; font-weight: 600; }
+  p { margin: 0; max-width: 420px; }
+}

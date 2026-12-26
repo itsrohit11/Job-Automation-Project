@@ -1,0 +1,96 @@
+# Local infrastructure for the Job Automation platform (Windows: Docker Desktop with the WSL2 backend).
+#
+#   docker compose up -d            # MySQL + RabbitMQ
+#   docker compose ps               # both must show "healthy"
+#   docker compose down             # stop (data kept)       |  docker compose down -v   # stop AND wipe data
+#
+# Secrets come from .env (copy .env.example, change every value). Never commit .env.
+# The Java services run on the host in Phase 1 (java -jar / mvn spring-boot:run); container images for
+# them are added to this file in a later phase.
+
+name: job-automation
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ja-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      # One password per service database user; read by infra/mysql/init/01-create-databases-and-users.sh
+      DB_PASSWORD_USER: ${DB_PASSWORD_USER:?}
+      DB_PASSWORD_JOB: ${DB_PASSWORD_JOB:?}
+      DB_PASSWORD_ANALYSIS: ${DB_PASSWORD_ANALYSIS:?}
+      DB_PASSWORD_COMPANY: ${DB_PASSWORD_COMPANY:?}
+      DB_PASSWORD_RESUME: ${DB_PASSWORD_RESUME:?}
+      DB_PASSWORD_APPROVAL: ${DB_PASSWORD_APPROVAL:?}
+      DB_PASSWORD_APPLICATION: ${DB_PASSWORD_APPLICATION:?}
+      DB_PASSWORD_TRACKING: ${DB_PASSWORD_TRACKING:?}
+      DB_PASSWORD_NOTIFICATION: ${DB_PASSWORD_NOTIFICATION:?}
+      DB_PASSWORD_SCHEDULER: ${DB_PASSWORD_SCHEDULER:?}
+      DB_PASSWORD_SKELETON: ${DB_PASSWORD_SKELETON:?}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      # Small-laptop tuning (this is a single-user app): less memory, same behaviour.
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=60
+      - --table-open-cache=200
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"     # reachable from this machine only; change DB_PORT in .env if 3306 is blocked
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: ja-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5672:5672"     # AMQP
+      - "127.0.0.1:15672:15672"   # management UI: http://localhost:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      # check_running verifies the broker application itself, not only the Erlang VM ("ping" would
+      # report healthy while the broker is still booting or has failed to boot).
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_local_alarms"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  # One-shot job: imports exchanges, queues and dead-letter queues from infra/rabbitmq/definitions.json
+  # through the management API, using the credentials from .env. Safe to run repeatedly (idempotent).
+  rabbitmq-init:
+    image: rabbitmq:4-management
+    container_name: ja-rabbitmq-init
+    restart: "no"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./infra/rabbitmq/definitions.json:/definitions.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        rabbitmqadmin --host rabbitmq --port 15672 --username "$$RABBITMQ_USER" --password "$$RABBITMQ_PASSWORD"
+        definitions import --file /definitions.json
+
+volumes:
+  mysql-data:
+  rabbitmq-data:

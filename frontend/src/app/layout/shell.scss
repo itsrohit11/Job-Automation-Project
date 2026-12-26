@@ -1,0 +1,61 @@
+// ---- Top bar --------------------------------------------------------------------------------------------------
+.topbar { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); }
+
+.bar { max-width: 1344px; margin: 0 auto; height: 64px; padding: 0 32px; display: flex; align-items: center; gap: 24px; }
+
+.brand {
+  display: flex; align-items: center; gap: 10px; flex: none; text-decoration: none; color: var(--text);
+  font-weight: 650; font-size: 15px; letter-spacing: -.01em; white-space: nowrap;
+  .logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: #fff; background: #2457d6; }
+}
+
+.groups { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+
+.group-link, .group-trigger {
+  display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px;
+  font: inherit; font-weight: 500; color: var(--text-muted); white-space: nowrap;
+  background: transparent; border: 0; border-radius: 10px; cursor: pointer; text-decoration: none;
+  transition: background-color .15s, color .15s;
+
+  .caret { margin-right: -4px; transition: transform .15s; }
+  &:hover, &[aria-expanded='true'] { background: var(--neutral-bg); color: var(--text); }
+  &[aria-expanded='true'] .caret { transform: rotate(180deg); }
+  &.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+}
+
+.account {
+  flex: none; display: flex; align-items: center; gap: 10px;
+  .avatar {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; font-size: 13px; text-transform: uppercase;
+  }
+  .who { max-width: 140px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .signout:hover { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+}
+
+// ---- Tabs of the current section -----------------------------------------------------------------------------
+.subnav { border-top: 1px solid var(--border); }
+.subnav-inner { max-width: 1344px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.tab {
+  flex: none; padding: 12px; font-weight: 500; color: var(--text-muted); text-decoration: none; white-space: nowrap; transition: color .15s;
+  &:hover { color: var(--text); }
+  &:focus-visible { outline-offset: -3px; }
+  &.active { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--brand); }
+}
+
+// ---- Page ----------------------------------------------------------------------------------------------------
+.content { padding: 28px 32px 48px; }
+.page { max-width: 1280px; margin: 0 auto; }
+
+@media (max-width: 900px) {
+  .bar { gap: 12px; padding: 0 16px; }
+  .account .who, .account .avatar { display: none; }
+  .content { padding: 20px 16px 32px; }
+  .subnav-inner { padding: 0 4px; }
+}
+// Phone width: the sections get a row of their own.
+@media (max-width: 640px) {
+  .bar { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 6px; justify-content: space-between; }
+  .groups { order: 3; flex: 1 0 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; gap: 0; }
+  .group-link, .group-trigger { padding: 0 9px; gap: 2px; }
+}

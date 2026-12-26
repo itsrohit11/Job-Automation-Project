@@ -1,0 +1,8 @@
+:host { display: block; }
+.cell { margin-bottom: 1rem; min-width: 0; }
+mat-form-field { width: 100%; }
+.small { font-size: .85rem; margin: 0 0 .5rem; }
+.bullets-head { display: flex; justify-content: space-between; align-items: center; }
+.bullet { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: start; margin-bottom: .75rem; }
+.bullet-actions { display: flex; flex-direction: column; }
+.form-actions { position: var(--form-actions-position, static); bottom: 0; background: var(--form-actions-bg, transparent); padding: .75rem 0 0; }

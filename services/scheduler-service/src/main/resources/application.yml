@@ -1,0 +1,92 @@
+spring:
+  application:
+    name: scheduler-service
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:scheduler_db}?connectionTimeZone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USER:scheduler_user}
+    password: ${DB_PASSWORD}            # required: never hard-coded, comes from .env / environment
+    hikari:
+      connection-timeout: 5000
+      maximum-pool-size: 3
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate               # schema is owned by Flyway, Hibernate only checks it
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER}
+    password: ${RABBIT_PASSWORD}
+    publisher-confirm-type: correlated  # the outbox marks an event sent only after the broker confirmed it
+    publisher-returns: true
+    template:
+      mandatory: true
+      observation-enabled: true
+    listener:
+      simple:
+        observation-enabled: true
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          stateless: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+
+server:
+  port: 8090
+  tomcat:
+    threads:
+      max: 12
+  address: ${BIND_ADDRESS:127.0.0.1}
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}             # required: >= 32 chars, no placeholder; same value as the gateway
+      issuer: job-automation
+  user-profile:
+    base-url: ${USER_PROFILE_URL:http://localhost:8081}
+  scheduler:
+    tick-interval: 30s                  # how often the schedule is checked (a missed slot runs at the next tick)
+    initial-delay: 10s
+    response-timeout: 45m               # a request without an answer is closed as TIMED_OUT after this long
+    on-time-window: 5m                  # a slot at most this late is SCHEDULED, later ones are CATCHUP
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    healthcheck:
+      enabled: true
+    registry-fetch-interval-seconds: 5
+    instance-info-replication-interval-seconds: 5
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    ip-address: ${BIND_ADDRESS:127.0.0.1}
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false

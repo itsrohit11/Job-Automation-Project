@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: user-profile-service
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:user_db}?connectionTimeZone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USER:user_user}
+    password: ${DB_PASSWORD}            # required: never hard-coded, comes from .env / environment
+    hikari:
+      connection-timeout: 5000
+      maximum-pool-size: 3
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: 8081
+  address: ${BIND_ADDRESS:127.0.0.1}   # loopback only unless explicitly changed
+  tomcat:
+    threads:
+      max: 12
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}             # required, >= 32 chars, no placeholder
+      issuer: job-automation
+      access-ttl: PT30M
+    public-paths:
+      - /api/v1/auth/login
+      - /api/v1/auth/refresh
+      - /api/v1/auth/logout
+  auth:
+    refresh-ttl: P7D
+    max-failed-attempts: 5
+    lock-duration: PT15M
+    bcrypt-strength: 12
+    admin:
+      username: ${APP_ADMIN_USERNAME:admin}
+      password: ${APP_ADMIN_PASSWORD:}   # used once, when the first user is created
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    healthcheck:
+      enabled: true
+    registry-fetch-interval-seconds: 5
+    instance-info-replication-interval-seconds: 5
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    ip-address: ${BIND_ADDRESS:127.0.0.1}
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false

@@ -1,0 +1,67 @@
+<div class="top">
+  <h1><app-page-icon feature="watchlist" />Company Watchlist</h1>
+  <button mat-flat-button type="button" (click)="add()"><app-icon name="add" />Add a company</button>
+</div>
+<p class="muted intro">
+  Companies whose public job board is read in every discovery run. A company is only added after its board answered, so a typo is caught at once.
+  Greenhouse, Lever and Workday career sites are supported (for Workday, only India jobs are requested). <a routerLink="/integration-settings">What can and cannot be read</a>.
+</p>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (loadFailed()) {
+  <p class="error-box" role="alert">Could not load the watchlist. <button mat-button type="button" (click)="reload()">Try again</button></p>
+}
+
+<section class="card">
+  @if (!loading() && !loadFailed() && rows().length === 0) {
+    <div class="empty-state"><app-icon name="apartment" [size]="30" /><strong>No companies yet.</strong><p>Add one to start finding jobs.</p></div>
+  } @else if (rows().length > 0) {
+    <div class="scroll">
+      <table mat-table [dataSource]="rows()" aria-label="Watchlist">
+        <ng-container matColumnDef="company">
+          <th mat-header-cell *matHeaderCellDef>Company</th>
+          <td mat-cell *matCellDef="let c">
+            <span class="company">
+              <app-company-badge [name]="c.name" [size]="32" />
+              <span><strong>{{ c.name }}</strong>@if (c.notes) { <span class="muted small">{{ c.notes }}</span> }</span>
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="source">
+          <th mat-header-cell *matHeaderCellDef>Board</th>
+          <td mat-cell *matCellDef="let c">{{ c.sourceLabel }} · <code>{{ c.boardToken }}</code></td>
+        </ng-container>
+        <ng-container matColumnDef="enabled">
+          <th mat-header-cell *matHeaderCellDef>Checked</th>
+          <td mat-cell *matCellDef="let c">
+            <mat-slide-toggle [checked]="c.enabled" (change)="toggle(c, $event.checked)" [attr.aria-label]="'Check ' + c.name + ' in every run'" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="checked">
+          <th mat-header-cell *matHeaderCellDef>Last check</th>
+          <td mat-cell *matCellDef="let c">
+            @if (c.lastCheckedAt) {
+              <app-status-chip [status]="c.lastStatus ?? 'neutral'" [label]="c.lastStatus === 'OK' ? 'OK' : 'Failed'" />
+              {{ c.lastCheckedAt | date: 'short' }}
+              @if (c.lastStatus === 'OK' && c.lastJobCount !== null) { <span class="muted"> · {{ c.lastJobCount }} open jobs on the board</span> }
+              @if (c.lastError) { <div class="small err">{{ c.lastError }}</div> }
+            } @else {
+              <span class="muted">not checked yet</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-col"><span class="visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let c" class="actions-col">
+            <button mat-button type="button" (click)="edit(c)">Edit</button>
+            <button mat-button type="button" (click)="remove(c)">Remove</button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+  }
+</section>

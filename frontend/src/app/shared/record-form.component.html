@@ -1,0 +1,102 @@
+<form [formGroup]="group()" (ngSubmit)="submit()" novalidate>
+  @if (errors().length > 0) {
+    <div class="error-box" role="alert">
+      @if (errors().length === 1) {
+        {{ errors()[0] }}
+      } @else {
+        <ul>
+          @for (e of errors(); track $index) {
+            <li>{{ e }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <div class="form-grid">
+    @for (f of fields(); track f.key) {
+      <div class="cell" [class.full]="f.full || f.kind === 'textarea' || f.kind === 'bullets' || f.kind === 'checkbox'">
+        @switch (f.kind) {
+          @case ('textarea') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ f.label }}</mat-label>
+              <textarea matInput [formControlName]="f.key" [rows]="$any(f).rows ?? 4"></textarea>
+              @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
+              <mat-error>{{ err(f) }}</mat-error>
+            </mat-form-field>
+          }
+          @case ('number') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ f.label }}</mat-label>
+              <input matInput type="number" [formControlName]="f.key" [step]="$any(f).step ?? 1" />
+              @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
+              <mat-error>{{ err(f) }}</mat-error>
+            </mat-form-field>
+          }
+          @case ('date') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ f.label }}</mat-label>
+              <input matInput type="date" [formControlName]="f.key" />
+              @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
+              <mat-error>{{ err(f) }}</mat-error>
+            </mat-form-field>
+          }
+          @case ('select') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ f.label }}</mat-label>
+              <mat-select [formControlName]="f.key">
+                @for (o of $any(f).options; track o.value) {
+                  <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                }
+              </mat-select>
+              <mat-error>{{ err(f) }}</mat-error>
+            </mat-form-field>
+          }
+          @case ('checkbox') {
+            <mat-checkbox [formControlName]="f.key">{{ f.label }}</mat-checkbox>
+          }
+          @case ('bullets') {
+            <div class="bullets">
+              <div class="bullets-head">
+                <strong>{{ f.label }}</strong>
+                <button type="button" mat-button (click)="addBullet(f.key)" [disabled]="bullets(f.key).length >= ($any(f).maxItems ?? 30)">Add line</button>
+              </div>
+              @if (f.hint) { <p class="muted small">{{ f.hint }}</p> }
+              <div [formArrayName]="f.key">
+                @for (b of bullets(f.key).controls; track b; let i = $index) {
+                  <div class="bullet" [formGroupName]="i">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>Line {{ i + 1 }}</mat-label>
+                      <textarea matInput formControlName="text" rows="2"></textarea>
+                      <mat-error>{{ b.get('text')?.hasError('maxlength') ? 'At most 1000 characters' : 'Enter text or remove this line' }}</mat-error>
+                    </mat-form-field>
+                    <div class="bullet-actions">
+                      <button type="button" mat-button (click)="moveBullet(f.key, i, -1)" [disabled]="i === 0" aria-label="Move line up">↑</button>
+                      <button type="button" mat-button (click)="moveBullet(f.key, i, 1)" [disabled]="i === bullets(f.key).length - 1" aria-label="Move line down">↓</button>
+                      <button type="button" mat-button (click)="removeBullet(f.key, i)" aria-label="Remove line">Remove</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @default {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ f.label }}</mat-label>
+              <input matInput [type]="f.kind === 'email' ? 'email' : 'text'" [formControlName]="f.key" [attr.inputmode]="f.kind === 'url' ? 'url' : null" />
+              @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
+              <mat-error>{{ err(f) }}</mat-error>
+            </mat-form-field>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <div class="actions form-actions">
+    @if (showCancel()) {
+      <button mat-button type="button" (click)="cancelled.emit()" [disabled]="saving()">Cancel</button>
+    }
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : submitLabel() }}</button>
+  </div>
+</form>

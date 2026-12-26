@@ -1,0 +1,10 @@
+:host { display: block; }
+.intro { margin: 4px 0 20px; max-width: 860px; }
+.pane { padding: 1rem .25rem .5rem; }
+.scroll { overflow-x: auto; }
+table.plain { width: 100%; border-collapse: collapse; th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--border); vertical-align: middle; } th { font-weight: 600; white-space: nowrap; } }
+tr.detail > td { background: var(--surface-2); }
+table.inner { background: var(--surface); margin-top: .5rem; }
+.small { font-size: 13px; }
+.err { color: var(--danger); }
+code { word-break: break-all; }

@@ -1,0 +1,111 @@
+<h1><app-page-icon feature="system-logs" />System Logs</h1>
+<p class="muted intro">
+  What each run did, kept for as long as the database is kept. Every run has a <strong>reference</strong> (correlation id): search for it in the log files
+  under <code>logs\&lt;service&gt;\app.log</code> to see the technical detail behind a line here. Secrets and tokens are never written to the logs.
+</p>
+
+@if (failed()) {
+  <p class="error-box" role="alert">Could not load the history. Check that the services are running, then reload.</p>
+}
+
+<section class="card">
+  <mat-tab-group animationDuration="0ms" dynamicHeight>
+    <mat-tab label="Discovery runs">
+      <ng-template matTabContent>
+        <div class="pane">
+          @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+          @if (runs(); as r) {
+            @if (r.items.length === 0) {
+              <p class="muted">No discovery run yet.</p>
+            } @else {
+              <div class="scroll">
+                <table class="plain" aria-label="Discovery runs">
+                  <thead>
+                    <tr><th>Started</th><th>By</th><th>Status</th><th>Companies</th><th>Read → kept</th><th>New · updated · closed</th><th>Took</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    @for (run of r.items; track run.id) {
+                      <tr>
+                        <td>{{ run.startedAt | date: 'medium' }}</td>
+                        <td>{{ triggerLabels[run.trigger] }}</td>
+                        <td><app-status-chip [status]="run.status" /></td>
+                        <td>{{ run.companiesOk }}/{{ run.companiesTotal }} ok</td>
+                        <td>{{ run.jobsFetched }} → {{ run.jobsMatched }}</td>
+                        <td>{{ run.jobsNew }} · {{ run.jobsUpdated }} · {{ run.jobsClosed }}</td>
+                        <td>{{ duration(run.durationMs) }}</td>
+                        <td><button mat-button type="button" (click)="toggle(run)" [attr.aria-expanded]="expanded() === run.id">{{ expanded() === run.id ? 'Hide' : 'Details' }}</button></td>
+                      </tr>
+                      @if (expanded() === run.id) {
+                        <tr class="detail">
+                          <td colspan="8">
+                            @if (run.message) { <p><strong>{{ run.message }}</strong></p> }
+                            <p class="muted small">Reference: <code>{{ run.correlationId }}</code></p>
+                            @if (detail(); as d) {
+                              @if (d.sources.length === 0) {
+                                <p class="muted">No company was checked in this run.</p>
+                              } @else {
+                                <table class="plain inner" aria-label="Companies in this run">
+                                  <thead><tr><th>Company</th><th>Board</th><th>Status</th><th>Read</th><th>Kept</th><th>New</th><th>Updated</th><th>Closed</th><th>Why jobs were left out</th></tr></thead>
+                                  <tbody>
+                                    @for (s of d.sources; track s.companyName) {
+                                      <tr>
+                                        <td>{{ s.companyName }}</td>
+                                        <td>{{ s.source }} · <code>{{ s.boardToken }}</code></td>
+                                        <td><app-status-chip [status]="s.status" [label]="s.status === 'OK' ? 'OK' : 'Failed'" /></td>
+                                        <td>{{ s.fetched }}</td><td>{{ s.matched }}</td><td>{{ s.newJobs }}</td><td>{{ s.updatedJobs }}</td><td>{{ s.closedJobs }}</td>
+                                        <td>{{ rejections(s.rejected) }}@if (s.message) { <div [class.err]="s.status === 'FAILED'">{{ s.message }}</div> }</td>
+                                      </tr>
+                                    }
+                                  </tbody>
+                                </table>
+                              }
+                            } @else {
+                              <mat-progress-bar mode="indeterminate" />
+                            }
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <mat-paginator [length]="r.totalItems" [pageSize]="10" [pageIndex]="runsPage()" (page)="pageRuns($event)" [hidePageSize]="true" aria-label="Discovery run pages" />
+            }
+          }
+        </div>
+      </ng-template>
+    </mat-tab>
+
+    <mat-tab label="Scheduled runs">
+      <ng-template matTabContent>
+        <div class="pane">
+          @if (scheduled(); as s) {
+            @if (s.items.length === 0) {
+              <p class="muted">Nothing has been scheduled yet.</p>
+            } @else {
+              <div class="scroll">
+                <table class="plain" aria-label="Scheduler runs">
+                  <thead><tr><th>Requested</th><th>Planned for</th><th>By</th><th>Status</th><th>Result</th><th>Reference</th></tr></thead>
+                  <tbody>
+                    @for (r of s.items; track r.id) {
+                      <tr>
+                        <td>{{ r.requestedAt | date: 'medium' }}</td>
+                        <td>{{ r.slotAt ? (r.slotAt | date: 'medium') : '—' }}</td>
+                        <td>{{ triggerLabels[r.trigger] }}</td>
+                        <td><app-status-chip [status]="r.status" /></td>
+                        <td>@if (r.jobsNew !== null) { {{ r.jobsNew }} new · {{ r.jobsMatched }} kept of {{ r.jobsFetched }} } {{ r.message }}</td>
+                        <td><code>{{ r.correlationId }}</code></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <mat-paginator [length]="s.totalItems" [pageSize]="10" [pageIndex]="scheduledPage()" (page)="pageScheduled($event)" [hidePageSize]="true" aria-label="Scheduled run pages" />
+            }
+          }
+        </div>
+      </ng-template>
+    </mat-tab>
+  </mat-tab-group>
+</section>
+<p class="muted small">History of AI analysis, resume generation and applications appears here as those parts are built.</p>

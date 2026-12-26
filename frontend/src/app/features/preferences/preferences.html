@@ -1,0 +1,137 @@
+<div class="top">
+  <h1><app-page-icon feature="preferences" />Job Preferences</h1>
+  <div class="save-bar">
+    @if (dirty()) {
+      <span class="unsaved">Unsaved changes</span>
+    }
+    <button mat-flat-button type="button" (click)="save()" [disabled]="saving() || loading() || loadFailed()">{{ saving() ? 'Saving…' : 'Save preferences' }}</button>
+  </div>
+</div>
+<p class="muted intro">These filters decide which jobs are searched every day. Only enabled roles are searched.</p>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (loadFailed()) {
+  <p class="error-box" role="alert">Could not load your preferences. Check that the services are running, then reload.</p>
+} @else {
+  @if (errors().length > 0) {
+    <div class="error-box" role="alert">
+      @if (errors().length === 1) {
+        {{ errors()[0] }}
+      } @else {
+        <ul>
+          @for (e of errors(); track $index) {
+            <li>{{ e }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <section class="card">
+    <h2>Roles to search <span class="muted count">{{ enabledRoleCount() }} of {{ roles().length }} enabled</span></h2>
+    <mat-accordion multi>
+      @for (g of groups(); track g.category) {
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ g.category }}</mat-panel-title>
+            <mat-panel-description>{{ g.enabledCount }} of {{ g.roles.length }} enabled</mat-panel-description>
+          </mat-expansion-panel-header>
+          <div class="category-actions">
+            <button mat-button type="button" (click)="toggleCategory(g.category, true)">Enable all</button>
+            <button mat-button type="button" (click)="toggleCategory(g.category, false)">Disable all</button>
+          </div>
+          @for (r of g.roles; track r.title) {
+            <div class="role">
+              <mat-slide-toggle [checked]="r.enabled" (change)="toggleRole(r, $event.checked)">{{ r.title }}</mat-slide-toggle>
+              <button mat-button type="button" (click)="removeRole(r)" [attr.aria-label]="'Remove ' + r.title">Remove</button>
+            </div>
+          }
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+
+    <div class="add-role">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Category</mat-label>
+        <input matInput [(ngModel)]="newCategory" [ngModelOptions]="{ standalone: true }" list="role-categories" maxlength="100" />
+        <datalist id="role-categories">
+          @for (g of groups(); track g.category) {
+            <option [value]="g.category"></option>
+          }
+        </datalist>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>New job title</mat-label>
+        <input matInput [(ngModel)]="newTitle" [ngModelOptions]="{ standalone: true }" maxlength="150" (keydown.enter)="addNewRole()" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="addNewRole()" [disabled]="!newCategory.trim() || !newTitle.trim()">Add role</button>
+    </div>
+  </section>
+
+  <section class="card" [formGroup]="scalars">
+    <h2>Pay, experience and freshness</h2>
+    <div class="form-grid thirds">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Minimum salary (per year)</mat-label>
+        <input matInput type="number" formControlName="minSalary" min="0" />
+        <mat-error>Must be 0 or more</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Maximum salary (per year)</mat-label>
+        <input matInput type="number" formControlName="maxSalary" min="0" />
+        <mat-error>Must be 0 or more</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Currency</mat-label>
+        <input matInput formControlName="salaryCurrency" maxlength="3" />
+        <mat-hint>3 letters, e.g. INR</mat-hint>
+        <mat-error>Enter a 3-letter code</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Minimum experience (years)</mat-label>
+        <input matInput type="number" formControlName="minExperienceYears" step="0.5" />
+        <mat-error>Between 0 and 60</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Maximum experience (years)</mat-label>
+        <input matInput type="number" formControlName="maxExperienceYears" step="0.5" />
+        <mat-error>Between 0 and 60</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Posted within (days)</mat-label>
+        <input matInput type="number" formControlName="postedWithinDays" />
+        <mat-hint>1 to 90</mat-hint>
+        <mat-error>Between 1 and 90</mat-error>
+      </mat-form-field>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Work mode</h2>
+    <p class="muted small">Leave all unselected if any mode is fine.</p>
+    <mat-button-toggle-group multiple [value]="workModes()" (change)="setWorkModes($event.value)" aria-label="Work mode">
+      @for (m of workModeOptions; track m.value) {
+        <mat-button-toggle [value]="m.value">{{ m.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </section>
+
+  <section class="card">
+    <h2>What you are looking for</h2>
+    @for (d of wanted; track d.key) {
+      <app-chip-list-field [label]="d.label" [hint]="d.hint" [values]="lists()[d.key]" (valuesChange)="setList(d.key, $event)" />
+    }
+  </section>
+
+  <section class="card">
+    <h2>What to leave out</h2>
+    @for (d of excluded; track d.key) {
+      <app-chip-list-field [label]="d.label" [hint]="d.hint" [values]="lists()[d.key]" (valuesChange)="setList(d.key, $event)" />
+    }
+  </section>
+
+  <div class="bottom-bar">
+    <button mat-flat-button type="button" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save preferences' }}</button>
+  </div>
+}

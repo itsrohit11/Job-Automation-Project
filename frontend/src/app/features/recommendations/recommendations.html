@@ -1,0 +1,104 @@
+<h1 class="visually-hidden">Recommendations</h1>
+
+@if (unavailable()) {
+  <p class="error-box" role="alert">
+    The AI analysis service is not running. It starts when <code>ANTHROPIC_API_KEY</code> is filled in the <code>.env</code> file (see the README), and you restart the services.
+  </p>
+}
+@if (usage()?.exhausted) {
+  <p class="note" role="status">
+    <app-icon name="warning" [size]="18" />The monthly cap is reached. New jobs wait until next month, or until you raise CLAUDE_MONTHLY_BUDGET_USD in .env and restart the AI service.
+  </p>
+}
+@if (aiStatus(); as s) {
+  @if (s.paused) { <p class="note" role="status"><app-icon name="warning" [size]="18" />The AI analysis is paused: {{ s.pausedReason }}</p> }
+}
+
+<div class="toolbar" role="search">
+  <label class="search">
+    <app-icon name="search" [size]="18" />
+    <span class="visually-hidden">Search title, company or place</span>
+    <input #q type="search" placeholder="Search title, company or place" autocomplete="off" [value]="text()" (input)="text.set(q.value)" />
+  </label>
+  <button type="button" class="chip" [attr.aria-pressed]="goodScore()" (click)="toggleGoodScore()">Score 55+</button>
+  <button type="button" class="chip" [attr.aria-pressed]="remote()" (click)="remote.set(!remote())">Remote or hybrid</button>
+  <button type="button" class="chip" [attr.aria-pressed]="recent()" (click)="recent.set(!recent())">Last 24 hours</button>
+  <button type="button" class="chip" [attr.aria-pressed]="shortlist()" (click)="shortlist.set(!shortlist())"><app-icon name="bookmark" [size]="16" />Shortlist</button>
+  <select #st aria-label="Show" [value]="status()" (change)="setStatus(st.value)">
+    <option value="DONE">Analysed</option>
+    <option value="PENDING">Waiting</option>
+    <option value="FAILED">Failed</option>
+    <option value="ALL">All</option>
+  </select>
+  <select #so aria-label="Sort" [value]="sort()" (change)="setSort(so.value)">
+    <option value="score,desc">Best score first</option>
+    <option value="completedAt,desc">Newest first</option>
+    <option value="createdAt,desc">Newest queued first</option>
+  </select>
+</div>
+
+<div class="split" [class.picked]="!!job()">
+  <section class="card list" aria-label="Jobs">
+    <div class="list-head">
+      <span aria-live="polite">@if (!loading() && !loadFailed()) { {{ rows().length }}{{ more() ? '+' : '' }} job{{ rows().length === 1 ? '' : 's' }} } @else { Jobs }</span>
+      @if (usage(); as u) { <span class="muted">{{ usd(u.spentUsd) }} of {{ usd(u.budgetUsd) }} spent</span> }
+    </div>
+    @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Loading the list" /> }
+    @if (loadFailed()) {
+      <p class="error-box" role="alert">Could not load the recommendations. Check that the services are running. <button type="button" class="plain" (click)="reload()">Try again</button></p>
+    }
+
+    @for (r of rows(); track r.jobId) {
+      <a
+        class="item"
+        [routerLink]="[]"
+        [queryParams]="{ job: r.jobId }"
+        [class.selected]="r.jobId === selected()"
+        [class.skipped]="markOf(r.jobId) === 'skipped'"
+        [attr.aria-current]="r.jobId === selected() ? 'true' : null"
+      >
+        <app-score-ring [score]="r.score" [size]="38" />
+        <span class="what">
+          <span class="title">{{ r.title }}</span>
+          <span class="sub">{{ r.company }}@if (r.note || r.place) { <span> · {{ r.note || r.place }}</span> }</span>
+        </span>
+        <span class="side">
+          {{ ago(r.foundAt).replace(' ago', '') }}
+          @if (markOf(r.jobId) === 'shortlisted') { <app-icon class="saved" name="bookmark_filled" [size]="16" /><span class="visually-hidden">Shortlisted</span> }
+          @if (markOf(r.jobId) === 'skipped') { <span>Skipped</span> }
+        </span>
+      </a>
+    } @empty {
+      @if (!loading() && !loadFailed()) {
+        <div class="empty-state">
+          <app-icon [name]="shortlist() ? 'bookmark' : 'travel_explore'" [size]="30" />
+          @if (shortlist() && !text().trim() && !remote() && !recent()) {
+            <strong>No shortlisted jobs yet</strong>
+            <p>Open a job and choose Shortlist to keep it here.</p>
+          } @else if (filtered()) {
+            <strong>No job matches these filters</strong>
+            <button type="button" class="plain" (click)="clearFilters()">Clear the filters</button>
+          } @else {
+            <strong>Nothing here yet</strong>
+            <p>New jobs appear after the next discovery run. Older jobs can be analysed from <a routerLink="/job-discovery">Job Discovery</a>: open one and choose Analyse this job.</p>
+          }
+        </div>
+      }
+    }
+    @if (more() && !loading()) {
+      <div class="more">
+        <button type="button" class="plain" (click)="loadMore()">Load more</button>
+        @if (filtered()) { <span class="muted">Filters look through the loaded jobs only.</span> }
+      </div>
+    }
+  </section>
+
+  <article class="card pane" aria-label="Chosen job">
+    @if (selected(); as id) {
+      <a class="back" [routerLink]="[]"><app-icon name="arrow_back" [size]="18" />Back to the list</a>
+      <app-job-panel [jobId]="id" (changed)="reload()" />
+    } @else if (!loading() && !loadFailed()) {
+      <div class="empty-state"><app-icon name="description" [size]="30" /><p>Choose a job on the left to see why it got its score.</p></div>
+    }
+  </article>
+</div>

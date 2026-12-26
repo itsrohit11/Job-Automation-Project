@@ -1,0 +1,6 @@
+# Shell scripts that run inside Linux containers must keep LF line endings even when checked out on Windows.
+*.sh text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.sql text eol=lf
+*.bat text eol=crlf

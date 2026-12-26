@@ -1,0 +1,92 @@
+<h1><app-page-icon feature="scheduler" />Scheduler Configuration</h1>
+<p class="muted intro">
+  When job discovery runs by itself. Your laptop does not have to be awake at those moments: when the app starts (or wakes up) and finds that a time was
+  missed, it runs once for the latest missed time, as long as that time was not longer ago than the catch-up window below.
+</p>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (loadFailed()) {
+  <p class="error-box" role="alert">Could not load the schedule. Check that the scheduler service is running, then reload.</p>
+}
+
+@if (schedule(); as s) {
+  <section class="card">
+    <h2>{{ s.name }}</h2>
+    @if (errors().length > 0) {
+      <div class="error-box" role="alert">
+        <ul>
+          @for (e of errors(); track $index) { <li>{{ e }}</li> }
+        </ul>
+      </div>
+    }
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-slide-toggle formControlName="enabled">Run automatically</mat-slide-toggle>
+      <p class="muted next">
+        @if (nextRun()) { Next run: <strong>{{ nextRun() }}</strong> ({{ s.timezone }}) } @else { Automatic runs are switched off. }
+      </p>
+
+      <app-chip-list-field label="Run times (24-hour)" hint="Type a time such as 09:00 and press Enter. Up to 12." placeholder="e.g. 18:00" [max]="12" [values]="times()" (valuesChange)="setTimes($event)" />
+
+      <div class="row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Time zone</mat-label>
+          <input matInput formControlName="timezone" list="zones" autocomplete="off" />
+          <datalist id="zones">
+            @for (z of zones; track z) { <option [value]="z"></option> }
+          </datalist>
+          <mat-hint>e.g. Asia/Kolkata</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Catch-up window (hours)</mat-label>
+          <input matInput type="number" formControlName="catchUpHours" min="0" max="48" />
+          <mat-hint>0 = never catch up</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="runNow()">Run discovery now</button>
+        <button mat-flat-button type="submit" [disabled]="saving() || !changed">{{ saving() ? 'Saving…' : 'Save schedule' }}</button>
+      </div>
+    </form>
+    <p class="muted small">Changing the schedule starts it from now: times earlier today are not run afterwards.</p>
+  </section>
+}
+
+<section class="card">
+  <h2>Run history</h2>
+  @if (history(); as h) {
+    @if (h.items.length === 0) {
+      <p class="muted">Nothing has run yet.</p>
+    } @else {
+      <div class="scroll">
+        <table mat-table [dataSource]="h.items" aria-label="Scheduler run history">
+          <ng-container matColumnDef="when">
+            <th mat-header-cell *matHeaderCellDef>Requested</th>
+            <td mat-cell *matCellDef="let r">{{ r.requestedAt | date: 'medium' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="slot">
+            <th mat-header-cell *matHeaderCellDef>Planned for</th>
+            <td mat-cell *matCellDef="let r">{{ r.slotAt ? (r.slotAt | date: 'medium') : '—' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="trigger">
+            <th mat-header-cell *matHeaderCellDef>Started by</th>
+            <td mat-cell *matCellDef="let r">{{ triggerLabels[r.trigger] }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let r"><app-status-chip [status]="r.status" /></td>
+          </ng-container>
+          <ng-container matColumnDef="result">
+            <th mat-header-cell *matHeaderCellDef>Result</th>
+            <td mat-cell *matCellDef="let r">{{ resultText(r) }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+      <mat-paginator [length]="h.totalItems" [pageSize]="historySize()" [pageIndex]="historyPage()" [pageSizeOptions]="[10, 25, 50]" (page)="changeHistoryPage($event)" aria-label="History pages" />
+    }
+  }
+</section>

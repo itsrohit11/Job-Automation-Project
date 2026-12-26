@@ -1,0 +1,100 @@
+<div class="head">
+  <div>
+    <h1>{{ hello() }}</h1>
+    <p class="muted">{{ lastRun() }} {{ nextRun() }}</p>
+  </div>
+  <div class="head-actions">
+    <a mat-stroked-button routerLink="/job-discovery">View all jobs</a>
+    <button mat-flat-button type="button" (click)="startRun()" [disabled]="running()">
+      <app-icon [name]="running() ? 'sync' : 'play_arrow'" />{{ running() ? 'Discovery is running…' : 'Run discovery now' }}
+    </button>
+  </div>
+</div>
+
+@if (state() === 'down') {
+  <div class="error-box down" role="alert">
+    <span><strong>The services are not reachable.</strong> Start them with <code>ja start</code>, then try again.</span>
+    <button type="button" class="plain" (click)="refresh()"><app-icon name="refresh" [size]="16" />Try again</button>
+  </div>
+}
+
+<section class="numbers" aria-label="In numbers">
+  @for (n of numbers(); track n.label) {
+    <a class="card number" [routerLink]="n.link">
+      <span class="top"><span>{{ n.label }}</span><app-icon [class]="n.tone" [name]="n.icon" [size]="18" /></span>
+      <span class="value">@if (n.value === undefined) { <span class="skeleton" style="width: 48px; height: 32px"></span> } @else { {{ n.value ?? '–' }} }</span>
+      <span class="hint">{{ n.value === null ? 'could not be read' : n.hint }}</span>
+    </a>
+  }
+</section>
+
+<section class="card" aria-labelledby="pipeline">
+  <div class="card-head">
+    <h2 id="pipeline">Pipeline</h2>
+    <span class="muted small">Dashed steps come with later phases</span>
+  </div>
+  <ol class="pipeline">
+    @for (p of pipeline(); track p.label) {
+      <li [class.planned]="p.planned">
+        <span>{{ p.label }}</span>
+        <strong>@if (p.value === undefined) { <span class="skeleton" style="width: 40px; height: 24px"></span> } @else { {{ p.value ?? '–' }} }</strong>
+      </li>
+    }
+  </ol>
+</section>
+
+<div class="columns">
+  <section class="card matches" aria-labelledby="top">
+    <div class="card-head">
+      <h2 id="top">Top matches</h2>
+      <a routerLink="/recommendations">See all recommendations</a>
+    </div>
+    @if (top() === undefined) {
+      @for (i of [1, 2, 3]; track i) { <span class="skeleton row-skeleton"></span> }
+    } @else if (top() === null) {
+      <div class="empty-state"><app-icon name="cloud_off" [size]="30" /><strong>Matches could not be read</strong><p>The AI analysis service is not running. It needs <code>ANTHROPIC_API_KEY</code> in the <code>.env</code> file.</p></div>
+    } @else {
+      @for (a of top(); track a.id) {
+        <a class="match" routerLink="/recommendations" [queryParams]="{ job: a.jobId }">
+          <app-score-ring [score]="a.score" [size]="42" />
+          <app-company-badge [name]="a.companyName" />
+          <span class="what"><strong>{{ a.jobTitle }}</strong><span class="muted small">{{ a.companyName }} · analysed {{ ago(a.completedAt) }}</span></span>
+          <span class="tag" [class]="tone(a.score)">{{ label(a.recommendation) }}</span>
+          <app-icon class="chev" name="chevron_right" />
+        </a>
+      } @empty {
+        <div class="empty-state">
+          <app-icon name="wand_stars" [size]="30" /><strong>No matches yet</strong>
+          <p>Add companies to your <a routerLink="/watchlist">watchlist</a> and fill in <a routerLink="/profile">your profile</a>. Jobs are scored after the next discovery run.</p>
+        </div>
+      }
+    }
+  </section>
+
+  <div class="side">
+    <section class="card" aria-labelledby="spend">
+      <h2 id="spend">AI spend this month</h2>
+      @if (usage(); as u) {
+        <p class="money"><strong>{{ usd(u.spentUsd) }}</strong>&ngsp;<span class="muted">of {{ usd(u.budgetUsd) }}</span></p>
+        <div class="meter" role="meter" aria-label="Share of the monthly budget used" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="spentPercent().toFixed(0)" [class.high]="spentPercent() >= 90"><span [style.width.%]="spentPercent()"></span></div>
+        <p class="muted small">{{ u.calls }} AI call{{ u.calls === 1 ? '' : 's' }}@if (u.exhausted) { . The cap is reached, so new jobs wait }</p>
+      } @else if (usage() === undefined) {
+        <span class="skeleton" style="height: 70px"></span>
+      } @else {
+        <p class="muted">Could not be read: the AI service is not running.</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="runs">
+      <div class="card-head"><h2 id="runs">Recent runs</h2><a routerLink="/system-logs">All runs</a></div>
+      @for (r of runs(); track r.id) {
+        <div class="run">
+          <span class="what"><strong>{{ ago(r.startedAt) }}</strong><span class="muted small">{{ runText(r) }}</span></span>
+          <app-status-chip [status]="r.status" />
+        </div>
+      } @empty {
+        <p class="muted">{{ runs() === undefined ? 'Loading…' : runs() === null ? 'Could not be read.' : 'No run yet.' }}</p>
+      }
+    </section>
+  </div>
+</div>
